@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Upload Image</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{--bg:#071025;--card:#08122a;--accent:#7c3aed;--muted:#9aa4b2}
+    *{box-sizing:border-box;font-family:Georgia, 'Times New Roman', Times, serif}
+    body{margin:0;min-height:100vh;background:linear-gradient(180deg,#061226,#0b1b2b);color:#eaf2ff;display:flex;align-items:flex-start;justify-content:center;padding:48px}
+    .wrap{width:100%;max-width:980px;display:grid;grid-template-columns:1fr 420px;gap:28px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:22px;border-radius:12px;box-shadow:0 12px 40px rgba(2,6,23,0.6)}
+    h2{margin:0 0 8px 0;font-size:20px}
+    p.lead{color:var(--muted);margin-top:0;margin-bottom:14px}
+    .uploader{display:flex;flex-direction:column;gap:12px}
+    .controls{display:flex;gap:10px;align-items:center}
+    .btn{padding:10px 14px;border-radius:10px;border:0;background:linear-gradient(90deg,var(--accent),#5b21b6);color:white;font-weight:200;cursor:pointer}
+    .btn.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    #preview{width:100%;border-radius:10px;display:block;max-height:380px;object-fit:contain;border:1px solid rgba(255,255,255,0.04);background:linear-gradient(180deg,rgba(255,255,255,0.01), rgba(255,255,255,0.02));}
+    .meta{color:var(--muted);font-size:13px}
+    .right{display:flex;flex-direction:column;gap:12px}
+    .drop{padding:18px;border-radius:10px;border:1px dashed rgba(255,255,255,0.04);text-align:center;color:var(--muted)}
+    input[type=file]{display:none}
+    @media(max-width:900px){.wrap{grid-template-columns:1fr;padding:0}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="card">
+      <h2>Image Object Detection</h2>
+      <p class="lead">Upload an image, preview it, then press Detect to run the model.</p>
+
+      <div class="uploader">
+        <div class="drop" id="dropzone">Drag & drop an image here, or</div>
+
+        <div class="controls">
+          <label class="btn" for="fileInput">Select Image</label>
+          <button class="btn ghost" id="clearBtn" type="button">Clear</button>
+          <span class="meta" id="fileMeta"></span>
+        </div>
+
+        <img id="preview" style="display:none;" alt="preview"/>
+
+        <form id="uploadForm" action="/detect" method="post" enctype="multipart/form-data">
+          <!-- hidden input for actual form submission -->
+          <input type="file" name="file" id="hiddenFile" accept="image/*" required>
+          <button type="submit" class="btn" id="detectBtn">Detect Objects</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card right">
+      <h3 style="margin-top:0">Preview & Tips</h3>
+      <p class="meta">Supported formats: common image types (JPEG, PNG, GIF). The server also validates images.</p>
+      <div style="font-size:13px;color:var(--muted)">Try photos with clear objects and sufficient resolution for best results.</div>
+      <div style="flex:1"></div>
+      <a href="/" class="btn" style="text-decoration:none;display:inline-block;text-align:center">Back to Login</a>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept="image/*">
+
+  <script>
+    const fileInput = document.getElementById("fileInput");
+    const hiddenFile = document.getElementById("hiddenFile");
+    const preview = document.getElementById("preview");
+    const fileMeta = document.getElementById("fileMeta");
+    const dropzone = document.getElementById("dropzone");
+    const clearBtn = document.getElementById("clearBtn");
+
+    function handleFile(file){
+      if (!file) return;
+      if (!file.type || !file.type.startsWith("image/")){
+        alert("Please select a valid image file.");
+        return;
+      }
+      // preview
+      preview.src = URL.createObjectURL(file);
+      preview.style.display = 'block';
+      fileMeta.textContent = `${file.name} · ${(file.size/1024).toFixed(1)} KB`;
+
+      // attach to hidden field for form submit
+      const data = new DataTransfer();
+      data.items.add(file);
+      hiddenFile.files = data.files;
+    }
+
+    fileInput.addEventListener('change', (e)=> handleFile(e.target.files[0]));
+
+    // Clicking visible Select triggers hidden input
+    document.querySelector('label[for="fileInput"]').addEventListener('click', ()=> fileInput.click());
+
+    // drag/drop
+    ;['dragenter','dragover'].forEach(ev=> dropzone.addEventListener(ev, (e)=>{e.preventDefault(); dropzone.style.borderColor='rgba(124,58,237,0.6)'}));
+    ;['dragleave','drop'].forEach(ev=> dropzone.addEventListener(ev, (e)=>{e.preventDefault(); dropzone.style.borderColor='rgba(255,255,255,0.04)'}));
+    dropzone.addEventListener('drop', (e)=>{
+      const f = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (f) handleFile(f);
+    });
+
+    // clear
+    clearBtn.addEventListener('click', ()=>{
+      preview.src = '';
+      preview.style.display = 'none';
+      fileMeta.textContent = '';
+      fileInput.value = '';
+      hiddenFile.value = '';
+    });
+
+    // If user clicks detect with no file, browser will show required via hiddenFile
+  </script>
+</body>
+</html>
